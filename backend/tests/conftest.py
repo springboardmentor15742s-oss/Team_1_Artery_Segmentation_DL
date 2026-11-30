@@ -35,9 +35,9 @@ def _login(client, email, password):
 
 def _register(client, email, role="researcher"):
     r = client.post("/api/auth/register", json={"email": email, "full_name": "Test User",
-                                                 "password": "password123", "role": role})
+                                                 "password": "Password123!", "role": role})
     assert r.status_code == 201, r.text
-    return _login(client, email, "password123")
+    return _login(client, email, "Password123!")
 
 
 @pytest.fixture()

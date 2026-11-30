@@ -13,6 +13,7 @@ from app.db.session import get_db
 from app.models.models import Case, CaseStatus, Image, User
 from app.schemas.schemas import ImageOut
 from app.services import audit, slices, storage
+from app.services.notification_service import safe_create_notification
 from app.services.preprocessing import InvalidVolumeError, detect_format, run_pipeline
 
 router = APIRouter(prefix="/api", tags=["images"])
@@ -65,6 +66,15 @@ def upload_image(case_id: int, file: UploadFile = File(...), db: Session = Depen
     db.add(image)
     db.commit()
     audit.log(db, user.id, "upload", "image", image.id)
+    safe_create_notification(
+        user_id=user.id,
+        event_type="image_uploaded",
+        title="Image upload completed",
+        message=f"Image {image.id} was uploaded and preprocessed successfully.",
+        case_id=case_id,
+        image_id=image.id,
+        dedupe_key=f"image-upload:{image.id}",
+    )
     return image
 
 
@@ -168,8 +178,8 @@ def get_overlay(
     if not image.processed_path or not Path(image.processed_path).is_file():
         raise HTTPException(404, "Processed NIfTI not found")
 
-    import SimpleITK as sitk
     import numpy as np
+    import SimpleITK as sitk
 
     arr = sitk.GetArrayFromImage(sitk.ReadImage(image.processed_path))
     z_max = arr.shape[0]
@@ -192,6 +202,7 @@ def get_overlay(
     if mask is None:
         # No saved mask: return the CT slice alone (grayscale)
         import io
+
         from PIL import Image as PILImage
         ct_uint8 = (np.clip(ct_slice, 0, 1) * 255).astype(np.uint8)
         buf = io.BytesIO()

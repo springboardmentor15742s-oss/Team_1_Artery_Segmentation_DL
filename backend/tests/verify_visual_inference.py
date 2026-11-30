@@ -2,17 +2,18 @@
 import sys
 from pathlib import Path
 
+import matplotlib
+import numpy as np
+from PIL import Image
+
 # Add backend directory to path
 backend_dir = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(backend_dir))
 
-import numpy as np
-import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from PIL import Image
+import matplotlib.pyplot as plt  # noqa: E402
 
-from app.services.ai_engine import ai_engine
+from app.services.ai_engine import ai_engine  # noqa: E402
 
 sample_p = Path(r"C:\Users\somes\Documents\Model\processed_data\test\images\case_014_slice_084.png")
 if not sample_p.exists():

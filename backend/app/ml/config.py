@@ -5,8 +5,6 @@ Defines model parameters, HU windows, thresholds, and analysis tiers.
 """
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Tuple
-
 
 ML_DIR = Path(__file__).resolve().parent
 CHECKPOINTS_DIR = ML_DIR / "checkpoints"
@@ -31,6 +29,14 @@ class PathConfig:
     legacy_outputs_dir: Path = ML_DIR / "output"
     test_dir: Path = ML_DIR / "output"
 
+    @property
+    def arcade_vessel_checkpoint(self) -> Path:
+        return self.checkpoints_dir / "best_segmentation_model.pt"
+
+    @property
+    def arcade_stenosis_checkpoint(self) -> Path:
+        return self.checkpoints_dir / "stenosis_candidate_model.pt"
+
     def create_directories(self) -> None:
         for d in (self.checkpoints_dir, self.analysis_dir, self.reports_dir, self.predictions_dir):
             d.mkdir(parents=True, exist_ok=True)
@@ -50,16 +56,31 @@ class PreprocessingConfig:
 @dataclass
 class ModelConfig:
     default_model: str = "attention_unet"
-    available_models: List[str] = field(default_factory=lambda: ["attention_unet", "unet"])
+    available_models: list[str] = field(
+        default_factory=lambda: [
+            "attention_unet",
+            "unet",
+            "arcade_vessel",
+            "arcade_stenosis",
+            "arcade_unet",
+        ]
+    )
     in_channels: int = 1
     out_channels: int = 1
     base_filters: int = 16
     prediction_threshold: float = 0.50
 
-    checkpoints: Dict[str, str] = field(
+    # Dedicated checkpoint filenames for X-ray segmentation
+    arcade_vessel_checkpoint: str = "best_segmentation_model.pt"
+    arcade_stenosis_checkpoint: str = "stenosis_candidate_model.pt"
+
+    checkpoints: dict[str, str] = field(
         default_factory=lambda: {
             "attention_unet": "attention_unet_opt_10ep_best.pth",
             "unet": "unet_opt_10ep_best.pth",
+            "arcade_vessel": "best_segmentation_model.pt",
+            "arcade_stenosis": "stenosis_candidate_model.pt",
+            "arcade_unet": "best_segmentation_model.pt",
         }
     )
 
@@ -71,7 +92,7 @@ class AnalysisConfig:
     reference_percentile: float = 90.0
     min_centerline_len: int = 10  # minimum skeleton px to avoid discretization noise
 
-    severity_bins: Dict[str, Tuple[float, float]] = field(
+    severity_bins: dict[str, tuple[float, float]] = field(
         default_factory=lambda: {
             "Normal / Insignificant": (0.0, 25.0),
             "Mild Stenosis": (25.0, 50.0),

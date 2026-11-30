@@ -19,8 +19,12 @@ from __future__ import annotations
 
 import os
 import tempfile
-import zipfile
 from pathlib import Path
+
+import numpy as np
+import pytest
+import SimpleITK as sitk
+from fastapi.testclient import TestClient
 
 # ------------------------------------------------------------------
 # Environment must be set BEFORE importing app modules
@@ -34,13 +38,8 @@ os.environ.setdefault("SECRET_KEY", "test-secret")
 os.environ.setdefault("FIRST_ADMIN_EMAIL", "admin@example.com")
 os.environ.setdefault("FIRST_ADMIN_PASSWORD", "adminpass123")
 
-import numpy as np
-import pytest
-import SimpleITK as sitk
-from fastapi.testclient import TestClient
-
-from app.db.session import Base, engine
-from app.main import app
+from app.db.session import Base, engine  # noqa: E402
+from app.main import app  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -63,10 +62,10 @@ def _login(client, email, password):
 def _register(client, email, role="researcher"):
     r = client.post(
         "/api/auth/register",
-        json={"email": email, "full_name": "Test User", "password": "password123", "role": role},
+        json={"email": email, "full_name": "Test User", "password": "Password123!", "role": role},
     )
     assert r.status_code == 201, r.text
-    return _login(client, email, "password123")
+    return _login(client, email, "Password123!")
 
 
 @pytest.fixture()
@@ -197,6 +196,7 @@ def test_analyze_wrong_image_for_case(client, clinician, uploaded_image, other_c
 
 def test_analyze_no_processed_path(client, clinician, uploaded_image):
     from sqlalchemy.orm import Session
+
     from app.db.session import engine as db_engine
     from app.models.models import Image
 
@@ -342,6 +342,7 @@ def test_overlay_dynamic_fallback(client, clinician, uploaded_image):
 
     # Remove the saved overlay file from disk if it was written
     from sqlalchemy.orm import Session
+
     from app.db.session import engine as db_engine
     from app.models.models import AnalysisResult as AR
 

@@ -4,10 +4,11 @@ Harmonizes differences between platform preprocessing ([-200, 800] HU)
 and model training-time preprocessing ([-100, 700] HU, 128x128 resolution).
 Prevents double-normalization and guarantees exact tensor specifications.
 """
-from typing import Literal, Optional, Tuple, Union
+from typing import Literal
+
 import numpy as np
-from PIL import Image
 import torch
+from PIL import Image
 
 from app.ml.config import config
 
@@ -61,8 +62,8 @@ def normalize_to_model_hu(
 def prepare_slice_tensor(
     slice_2d: np.ndarray,
     source: Literal["raw_hu", "platform_normalized", "image_uint8", "auto"] = "auto",
-    target_size: Optional[Tuple[int, int]] = None,
-) -> Tuple[torch.Tensor, Tuple[int, int]]:
+    target_size: tuple[int, int] | None = None,
+) -> tuple[torch.Tensor, tuple[int, int]]:
     """Preprocess a 2D slice into a model-ready PyTorch tensor [1, 1, H, W].
 
     Returns:
@@ -89,9 +90,9 @@ def prepare_slice_tensor(
 
 def postprocess_prediction(
     logits: torch.Tensor,
-    original_shape: Optional[Tuple[int, int]] = None,
+    original_shape: tuple[int, int] | None = None,
     threshold: float = 0.50,
-) -> Tuple[np.ndarray, np.ndarray, Optional[np.ndarray], Optional[np.ndarray]]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray | None, np.ndarray | None]:
     """Post-process model output logits into probability maps and binary masks.
 
     Parameters:

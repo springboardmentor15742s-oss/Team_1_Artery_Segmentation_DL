@@ -13,37 +13,39 @@ Performs:
 9. Multi-panel composite visualization & reporting
 10. Strict nullable representation (None) for unavailable measurements (no silent zeroing)
 """
-import sys
 import argparse
+import sys
 from pathlib import Path
-from typing import Tuple, Dict, Any, Optional
+from typing import Any
 
-ROOT_DIR = Path(__file__).resolve().parent
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
-
+import matplotlib
 import numpy as np
 import pandas as pd
 from PIL import Image
 from scipy import ndimage as ndi
 from skimage.morphology import skeletonize
-import matplotlib
+
+ROOT_DIR = Path(__file__).resolve().parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+import matplotlib.pyplot as plt  # noqa: E402
+
 try:
-    from app.ml.config import config
+    from app.ml.config import config  # noqa: E402
 except ImportError:
     try:
-        from .config import config
+        from .config import config  # noqa: E402
     except ImportError:
-        from config import config
+        from config import config  # noqa: E402
 
 
 def compute_effective_spacing(
-    native_spacing: Tuple[float, float],
-    orig_shape: Tuple[int, int],
-    target_shape: Tuple[int, int]
-) -> Tuple[float, float, float]:
+    native_spacing: tuple[float, float],
+    orig_shape: tuple[int, int],
+    target_shape: tuple[int, int]
+) -> tuple[float, float, float]:
     """Calculate effective in-plane spacing accounting for actual original and resized dimensions.
 
     Parameters:
@@ -62,7 +64,7 @@ def compute_effective_spacing(
     return eff_sy, eff_sx, isotropic_eff
 
 
-def clean_vessel_mask(bin_mask: np.ndarray, min_size: int = 0) -> Tuple[np.ndarray, int]:
+def clean_vessel_mask(bin_mask: np.ndarray, min_size: int = 0) -> tuple[np.ndarray, int]:
     """Perform connected-component noise filtering on a binary mask.
 
     If min_size <= 0: returns original raw mask unchanged (preserving small distal branches).
@@ -84,7 +86,7 @@ def clean_vessel_mask(bin_mask: np.ndarray, min_size: int = 0) -> Tuple[np.ndarr
 
 def extract_centerline_and_topology(
     cleaned_mask: np.ndarray
-) -> Tuple[np.ndarray, Dict[str, Any]]:
+) -> tuple[np.ndarray, dict[str, Any]]:
     """Extract vessel medial-axis centerline and evaluate topological quality.
 
     Engineering Safeguard Acceptance Criteria:
@@ -130,7 +132,10 @@ def extract_centerline_and_topology(
         status = "SHORT_SEGMENT"
         is_centerline_valid = True
         is_stenosis_valid = False
-        msg = f"Centerline length ({num_skeleton_px} px) is sufficient for local width, but too short for stenosis estimation (< 10 px threshold)."
+        msg = (
+            f"Centerline length ({num_skeleton_px} px) is sufficient for local width, "
+            "but too short for stenosis estimation (< 10 px threshold)."
+        )
     else:
         status = "SUITABLE_FOR_CENTERLINE_ANALYSIS"
         is_centerline_valid = True
@@ -154,10 +159,10 @@ def analyze_vessel_morphology(
     mask_arr: np.ndarray,
     image_arr: np.ndarray = None,
     gt_arr: np.ndarray = None,
-    pixel_spacing_mm: Optional[float] = None,
+    pixel_spacing_mm: float | None = None,
     min_size: int = 0,
     case_name: str = "sample"
-) -> Tuple[Dict[str, Any], Path]:
+) -> tuple[dict[str, Any], Path]:
     """Perform complete 2D morphological analysis on a vessel binary mask.
 
     Parameters:
@@ -203,13 +208,16 @@ def analyze_vessel_morphology(
         mean_diam_mm = round(mean_diam_px * pixel_spacing_val, 2)
         min_diam_mm = round(min_diam_px * pixel_spacing_val, 2)
         max_diam_mm = round(max_diam_px * pixel_spacing_val, 2)
-        median_diam_mm = round(median_diam_px * pixel_spacing_val, 2)
         ref_diam_mm = round(ref_diam_px * pixel_spacing_val, 2)
         spacing_note = f"Valid patient physical spacing ({pixel_spacing_val:.4f} mm/pixel)."
     else:
         pixel_spacing_val = float(pixel_spacing_mm) if has_physical_spacing else None
-        mean_diam_mm = min_diam_mm = max_diam_mm = median_diam_mm = ref_diam_mm = None
-        spacing_note = "Physical spacing unavailable. Measurements reported in pixels only." if not has_physical_spacing else "No centerline detected."
+        mean_diam_mm = min_diam_mm = max_diam_mm = ref_diam_mm = None
+        spacing_note = (
+            "Physical spacing unavailable. Measurements reported in pixels only."
+            if not has_physical_spacing
+            else "No centerline detected."
+        )
 
     # 6. Candidate Narrowing Points (>25% reduction relative to reference diameter)
     candidate_narrowings = 0

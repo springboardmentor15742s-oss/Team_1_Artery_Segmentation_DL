@@ -28,7 +28,7 @@ def test_patient_crud_and_roles(client, admin, researcher, scientist):
 def test_case_crud(client, admin, researcher):
     p = make_patient(client, researcher)
     c = make_case(client, researcher, p["id"])
-    assert c["status"] == "created" and c["modality"] == "ccta" and c["images"] == []
+    assert c["status"] == "created" and c["modality"] == "coronary_angiography" and c["images"] == []
     assert client.post("/api/cases", json={"case_code": "C-0001", "patient_id": p["id"]}, headers=researcher).status_code == 400
     assert client.post("/api/cases", json={"case_code": "C-2", "patient_id": 999}, headers=researcher).status_code == 404
     r = client.put(f"/api/cases/{c['id']}", json={"coronary_dominance": "right"}, headers=researcher)

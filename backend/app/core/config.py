@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     # Infrastructure
     DATABASE_URL: str = "postgresql+psycopg2://artery:artery@localhost:5432/artery"
     STORAGE_DIR: str = "./storage"
+    ARCADE_DATA_ROOT: str = "data/arcade"
     CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://localhost:3000"]
 
     # Security

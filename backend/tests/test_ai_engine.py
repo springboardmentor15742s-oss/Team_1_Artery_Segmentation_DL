@@ -19,10 +19,10 @@ import pytest
 import SimpleITK as sitk
 from PIL import Image
 
+from app.ml.config import config
+from app.ml.preprocessing import normalize_to_model_hu, prepare_slice_tensor
 from app.services.ai_engine import ai_engine
 from app.services.analysis_service import run_case_analysis
-from app.ml.config import config
-from app.ml.preprocessing import normalize_to_model_hu, prepare_slice_tensor, postprocess_prediction
 
 
 def test_checkpoint_files_exist():
@@ -206,9 +206,18 @@ def test_invalid_input_handling():
 
 def test_inference_on_real_sample_slice():
     """Test inference on actual ImageCAS test slice case_014_slice_084.png."""
-    sample_path = Path(r"C:\Users\somes\Documents\Model\processed_data\test\images\case_014_slice_084.png")
-    if not sample_path.exists():
-        pytest.skip("Test sample slice not available at expected path.")
+    fixture_path = Path(__file__).parent / "fixtures" / "case_014_slice_084.png"
+    external_path = Path(r"C:\Users\somes\Documents\Model\processed_data\test\images\case_014_slice_084.png")
+
+    if fixture_path.exists():
+        sample_path = fixture_path
+    else:
+        try:
+            if not external_path.exists():
+                pytest.skip("Test sample slice not available at expected path.")
+            sample_path = external_path
+        except PermissionError:
+            pytest.skip("Test sample slice not accessible due to permissions.")
 
     im = Image.open(sample_path).convert("L")
     res_att = ai_engine.predict_slice(im, model_name="attention_unet", threshold=0.50)

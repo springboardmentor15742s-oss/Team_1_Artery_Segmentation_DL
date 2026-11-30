@@ -13,33 +13,35 @@ Implements:
 4. Longitudinal diameter profile plot with quality status badge
 5. Preserves research prototype disclaimer (NOT approved for clinical diagnosis)
 """
-import sys
 import argparse
+import sys
 from pathlib import Path
-from typing import Tuple, Dict, Any, Optional
+from typing import Any
 
-ROOT_DIR = Path(__file__).resolve().parent
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
-
+import matplotlib
 import numpy as np
 import pandas as pd
 from PIL import Image
 from scipy import ndimage as ndi
 from skimage.morphology import skeletonize
-import matplotlib
+
+ROOT_DIR = Path(__file__).resolve().parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+import matplotlib.pyplot as plt  # noqa: E402
+
 try:
-    from app.ml.config import config
+    from app.ml.config import config  # noqa: E402
 except ImportError:
     try:
-        from .config import config
+        from .config import config  # noqa: E402
     except ImportError:
-        from config import config
+        from config import config  # noqa: E402
 
 
-def classify_severity(stenosis_pct: Optional[float]) -> str:
+def classify_severity(stenosis_pct: float | None) -> str:
     """Classify stenosis percentage according to standard cardiovascular research criteria."""
     if stenosis_pct is None:
         return "N/A — Not measurable"
@@ -54,10 +56,10 @@ def classify_severity(stenosis_pct: Optional[float]) -> str:
 def run_stenosis_detection(
     mask_arr: np.ndarray,
     case_name: str = "sample",
-    pixel_spacing_mm: Optional[float] = None,
+    pixel_spacing_mm: float | None = None,
     min_component_size: int = 0,
     min_centerline_len: int = 10
-) -> Tuple[Dict[str, Any], Optional[Path]]:
+) -> tuple[dict[str, Any], Path | None]:
     """Detect candidate stenosis, compute diameter profile, and estimate severity with safety guards.
 
     Parameters:
@@ -138,7 +140,10 @@ def run_stenosis_detection(
             "candidate_narrowing_points": 0,
             "physical_spacing_available": has_physical_spacing,
             "pixel_spacing_mm": spacing_val,
-            "rejection_reason": f"Centerline length ({num_skel} px) is below engineering reliability threshold ({min_centerline_len} px). Measurement suppressed to prevent false alarm.",
+            "rejection_reason": (
+                f"Centerline length ({num_skel} px) is below engineering reliability threshold "
+                f"({min_centerline_len} px). Measurement suppressed to prevent false alarm."
+            ),
             "validation_status": "Rejected (Unreliable short fragment)"
         }
 
@@ -153,7 +158,12 @@ def run_stenosis_detection(
                 ha="center", va="center", fontsize=11, color="darkred",
                 bbox=dict(boxstyle="round,pad=1.0", facecolor="#FFEEEE", edgecolor="red"))
         ax.axis("off")
-        ax.set_title(f"Stenosis Assessment: {case_name} [N/A — Not measurable]", fontsize=12, fontweight="bold", color="darkred")
+        ax.set_title(
+            f"Stenosis Assessment: {case_name} [N/A — Not measurable]",
+            fontsize=12,
+            fontweight="bold",
+            color="darkred",
+        )
         plt.tight_layout()
 
         out_dir = config.paths.analysis_dir
@@ -245,9 +255,16 @@ def run_stenosis_detection(
     if len(narrow_idx) > 0:
         ax.scatter(narrow_idx, y_vals[narrow_idx], color="crimson", s=40, zorder=5, label="Candidate Narrowing")
 
-    spacing_sub = f"Spacing: {spacing_val:.4f} mm/px" if has_physical_spacing else "Physical spacing unavailable (showing pixels)"
-    ax.set_title(f"Longitudinal Lumen Diameter Profile — {case_name}\n"
-                 f"Estimated Stenosis: {stenosis_percentage:.1f}% ({severity}) | {spacing_sub}", fontsize=11)
+    spacing_sub = (
+        f"Spacing: {spacing_val:.4f} mm/px"
+        if has_physical_spacing
+        else "Physical spacing unavailable (showing pixels)"
+    )
+    ax.set_title(
+        f"Longitudinal Lumen Diameter Profile — {case_name}\n"
+        f"Estimated Stenosis: {stenosis_percentage:.1f}% ({severity}) | {spacing_sub}",
+        fontsize=11,
+    )
     ax.set_xlabel("Centerline Sample Point Index")
     ax.set_ylabel(y_label)
     ax.grid(True, linestyle="--", alpha=0.5)
@@ -263,15 +280,37 @@ def run_stenosis_detection(
     return results, plot_path
 
 
-def generate_stenosis_report(findings: Dict[str, Any]):
+def generate_stenosis_report(findings: dict[str, Any]):
     """Generate stenosis report markdown summary."""
     reports_dir = config.paths.reports_dir
     reports_dir.mkdir(parents=True, exist_ok=True)
     report_path = reports_dir / "stenosis_analysis_report.md"
 
-    ref_str = f"{findings.get('reference_diameter_mm')} mm" if findings.get('reference_diameter_mm') is not None else (f"{findings.get('reference_diameter_px')} px (Physical UNAVAILABLE)" if findings.get('reference_diameter_px') is not None else "N/A — Not measurable")
-    mld_str = f"{findings.get('mld_mm')} mm" if findings.get('mld_mm') is not None else (f"{findings.get('mld_px')} px (Physical UNAVAILABLE)" if findings.get('mld_px') is not None else "N/A — Not measurable")
+    ref_str = (
+        f"{findings.get('reference_diameter_mm')} mm"
+        if findings.get("reference_diameter_mm") is not None
+        else (
+            f"{findings.get('reference_diameter_px')} px (Physical UNAVAILABLE)"
+            if findings.get("reference_diameter_px") is not None
+            else "N/A — Not measurable"
+        )
+    )
+    mld_str = (
+        f"{findings.get('mld_mm')} mm"
+        if findings.get("mld_mm") is not None
+        else (
+            f"{findings.get('mld_px')} px (Physical UNAVAILABLE)"
+            if findings.get("mld_px") is not None
+            else "N/A — Not measurable"
+        )
+    )
     sten_display = findings.get('stenosis_display', 'N/A — Not measurable')
+    severity_display = findings.get("severity_category", "N/A — Not measurable")
+    physical_spacing = (
+        f"YES ({findings.get('pixel_spacing_mm')} mm/px)"
+        if findings.get("physical_spacing_available")
+        else "NO"
+    )
 
     content = f"""# Phase 16.1: Stenosis Detection & Quality Safeguard Report
 **Artery Segmentation and Stenosis Detection Using Deep Learning**
@@ -286,8 +325,10 @@ def generate_stenosis_report(findings: Dict[str, Any]):
 ## 1. Quality Safeguards and Rejection Criteria
 To prevent false-positive stenosis alarms on short or noisy segmentation artifacts:
 1. **Empty Mask Guard**: Masks with 0 centerline pixels are rejected (`N/A — Not measurable`).
-2. **Minimum Centerline Length Guard**: Skeletons shorter than 10 pixels are marked **REJECTED_TOO_SHORT** and reported as **`N/A — Not measurable`** (never converted to 0.0%).
-3. **Physical Spacing Verification**: Physical millimeter measurements are only reported when valid patient metadata is available.
+2. **Minimum Centerline Length Guard**: Skeletons shorter than 10 pixels are marked \
+**REJECTED_TOO_SHORT** and reported as **`N/A — Not measurable`** (never converted to 0.0%).
+3. **Physical Spacing Verification**: Physical millimeter measurements are only reported when \
+valid patient metadata is available.
 
 ---
 
@@ -301,9 +342,10 @@ To prevent false-positive stenosis alarms on short or noisy segmentation artifac
 | **Reference Diameter** | {ref_str} | 90th percentile baseline caliber |
 | **Minimum Lumen Diameter (MLD)** | {mld_str} | Narrowest cross-section |
 | **Estimated Stenosis Percentage** | **{sten_display}** | NASCET formula result |
-| **Severity Category** | **{findings.get('severity_category', 'N/A — Not measurable')}** | Standard research severity tier |
-| **Candidate Narrowing Points** | {findings.get('candidate_narrowing_points', 0)} | Points with >30% caliber reduction |
-| **Physical Spacing Available** | {'YES (' + str(findings.get('pixel_spacing_mm')) + ' mm/px)' if findings.get('physical_spacing_available') else 'NO'} | Metadata ingestion status |
+| **Severity Category** | **{severity_display}** | Standard research severity tier |
+| **Candidate Narrowing Points** | {findings.get('candidate_narrowing_points', 0)} | Points with >30% caliber \
+reduction |
+| **Physical Spacing Available** | {physical_spacing} | Metadata ingestion status |
 
 ---
 

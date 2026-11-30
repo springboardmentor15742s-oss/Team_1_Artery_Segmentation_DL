@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import func, select
 
-from app.api import auth, cases, health, images, patients, users
+from app.api import auth, cases, datasets, health, images, notifications, patients, users, xray
 from app.core.config import settings
 from app.core.security import hash_password
 from app.db.session import SessionLocal
@@ -51,5 +51,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for router in (health.router, auth.router, users.router, patients.router, cases.router, images.router):
+for router in (
+    health.router,
+    auth.router,
+    users.router,
+    patients.router,
+    cases.router,
+    images.router,
+    xray.router,
+    datasets.router,
+    notifications.router,
+):
     app.include_router(router)

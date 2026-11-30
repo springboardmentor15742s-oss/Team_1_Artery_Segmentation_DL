@@ -22,7 +22,7 @@ import SimpleITK as sitk
 from PIL import Image as PILImage
 from sqlalchemy.orm import Session
 
-from app.models.models import AnalysisResult, Case, CaseStatus, Image
+from app.models.models import AnalysisResult, Image
 from app.services import storage
 from app.services.ai_engine import ai_engine
 

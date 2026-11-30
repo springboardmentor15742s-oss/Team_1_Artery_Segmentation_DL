@@ -5,7 +5,7 @@ Configured with base=16 filters for low-memory CPU execution (4 GB RAM).
 """
 import torch
 from torch import nn
-import torch.nn.functional as F
+
 try:
     from .unet import ConvBlock
 except ImportError:
