@@ -8,8 +8,8 @@ from app.models.models import Notification, User
 from app.services import dataset_service
 
 
-def _write_dataset(root, *, invalid=False):
-    split_root = root / "syntax" / "train"
+def _write_dataset(root, *, task_dir="syntax", invalid=False):
+    split_root = root / task_dir / "train"
     (split_root / "images").mkdir(parents=True)
     (split_root / "annotations").mkdir(parents=True)
     Image.new("RGB", (8, 6), "black").save(split_root / "images" / "1.png")
@@ -20,9 +20,9 @@ def _write_dataset(root, *, invalid=False):
     }
     (split_root / "annotations" / "train.json").write_text("{bad" if invalid else json.dumps(payload), encoding="utf-8")
     for split in ("val", "test"):
-        (root / "syntax" / split / "images").mkdir(parents=True)
-        (root / "syntax" / split / "annotations").mkdir(parents=True)
-        (root / "syntax" / split / "annotations" / f"{split}.json").write_text(json.dumps({"images": [], "annotations": [], "categories": []}), encoding="utf-8")
+        (root / task_dir / split / "images").mkdir(parents=True)
+        (root / task_dir / split / "annotations").mkdir(parents=True)
+        (root / task_dir / split / "annotations" / f"{split}.json").write_text(json.dumps({"images": [], "annotations": [], "categories": []}), encoding="utf-8")
 
 
 def test_dataset_service_pairs_by_filename_and_renders_polygon(tmp_path, monkeypatch):
@@ -44,12 +44,16 @@ def test_dataset_service_rejects_invalid_json_and_path_traversal(tmp_path, monke
         dataset_service.sample_detail("arcade_syntax", "train::../secret.png")
 
 
-def test_actual_arcade_inventory_is_exposed(client, researcher):
+def test_arcade_inventory_is_exposed(client, researcher, tmp_path, monkeypatch):
+    _write_dataset(tmp_path)
+    _write_dataset(tmp_path, task_dir="stenosis")
+    monkeypatch.setattr(dataset_service.settings, "ARCADE_DATA_ROOT", str(tmp_path))
+
     response = client.get("/api/datasets", headers=researcher)
     assert response.status_code == 200, response.text
     items = {item["dataset_id"]: item for item in response.json()["items"]}
-    assert items["arcade_syntax"]["image_count"] == 1500
-    assert items["arcade_stenosis"]["image_count"] == 1500
+    assert items["arcade_syntax"]["image_count"] == 1
+    assert items["arcade_stenosis"]["image_count"] == 1
 
 
 def test_notifications_are_account_scoped_and_read_idempotently(client, researcher):
