@@ -1,0 +1,87 @@
+# Python & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environments
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Testing & Tooling
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+.mypy_cache/
+
+# Node & Frontend
+node_modules/
+frontend/dist/
+frontend/node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Environment & Credentials
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Databases & Runtime Storage
+*.db
+*.sqlite
+*.sqlite3
+storage/
+dev.db
+
+# Medical Datasets & Intermediate Volume Data
+data/*
+!data/.gitkeep
+Dataset/
+processed_data/
+processed_data_v2/
+*.nii
+*.nii.gz
+temp_upload*
+
+# Model Checkpoints (exclude large weights by default, allow integrated app checkpoints)
+*.pt
+*.pth
+*.ckpt
+!backend/app/ml/checkpoints/*.pth
+!backend/app/ml/checkpoints/*.pt
+
+# IDE & OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Generated TypeScript and ML outputs
+*.tsbuildinfo
+backend/app/ml/output/
